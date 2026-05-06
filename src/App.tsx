@@ -360,7 +360,7 @@ function Sect({
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3">
-      <label className="text-xs text-slate-500 w-28 flex-shrink-0 leading-tight">{label}</label>
+      <label className="text-xs text-slate-500 w-24 flex-shrink-0 leading-tight">{label}</label>
       <div className="flex-1 min-w-0">{children}</div>
     </div>
   );
@@ -497,6 +497,7 @@ export default function App() {
   const [previewIdx, setPreviewIdx] = useState(0);
   const [dragOver, setDragOver] = useState<"template" | "csv" | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [activeTab, setActiveTab] = useState<"controls" | "preview">("controls");
 
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const previewContainerRef = useRef<HTMLDivElement>(null);
@@ -525,8 +526,9 @@ export default function App() {
     const container = previewContainerRef.current;
     if (!canvas || !container || !template) return;
 
-    const cw = container.clientWidth - 32;
-    const ch = container.clientHeight - 32;
+    const padding = window.innerWidth < 640 ? 16 : 32;
+    const cw = container.clientWidth - padding;
+    const ch = container.clientHeight - padding;
     if (!cw || !ch) return;
 
     const aspect = template.naturalWidth / template.naturalHeight;
@@ -714,25 +716,26 @@ export default function App() {
     <div className="flex flex-col h-screen bg-slate-100 overflow-hidden" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
 
       {/* Header */}
-      <header className="flex-none h-[52px] bg-slate-900 text-white flex items-center px-5 gap-3 shadow-lg z-20">
+      <header className="flex-none h-[52px] bg-slate-900 text-white flex items-center px-4 sm:px-5 gap-3 shadow-lg z-20">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 bg-blue-600 rounded-md flex items-center justify-center flex-shrink-0">
             <ImageIcon className="w-3.5 h-3.5 text-white" />
           </div>
           <div>
             <p className="text-sm font-semibold leading-none">Certificate Generator</p>
-            <p className="text-[10px] text-slate-400 leading-none mt-0.5">Batch automation tool</p>
+            <p className="hidden sm:block text-[10px] text-slate-400 leading-none mt-0.5">Batch automation tool</p>
           </div>
         </div>
         <div className="flex-1" />
-        <div className="flex items-center gap-4 text-xs text-slate-400">
+        <div className="flex items-center gap-3 text-xs text-slate-400">
           <span>
-            <span className="text-white font-semibold">{names.length}</span> participant{names.length !== 1 ? "s" : ""}
+            <span className="text-white font-semibold">{names.length}</span>
+            <span className="hidden sm:inline"> participant{names.length !== 1 ? "s" : ""}</span>
           </span>
           {template && (
             <span className="flex items-center gap-1 text-emerald-400">
               <CheckCircle className="w-3 h-3" />
-              Template ready
+              <span className="hidden sm:inline">Template ready</span>
             </span>
           )}
         </div>
@@ -740,9 +743,9 @@ export default function App() {
 
       {/* Toast */}
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-2xl text-sm font-medium transition-all animate-in slide-in-from-right ${toast.type === "success" ? "bg-emerald-600 text-white" :
-          toast.type === "error" ? "bg-red-600 text-white" :
-            "bg-blue-600 text-white"
+        <div className={`fixed bottom-20 left-4 right-4 sm:bottom-auto sm:top-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-2xl text-sm font-medium ${toast.type === "success" ? "bg-emerald-600 text-white" :
+            toast.type === "error" ? "bg-red-600 text-white" :
+              "bg-blue-600 text-white"
           }`}>
           {toast.type === "success" && <CheckCircle className="w-4 h-4 flex-shrink-0" />}
           {toast.type === "error" && <AlertCircle className="w-4 h-4 flex-shrink-0" />}
@@ -754,10 +757,10 @@ export default function App() {
       )}
 
       {/* Body */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 flex-col lg:flex-row overflow-hidden">
 
         {/* ── Sidebar ── */}
-        <aside className="w-[380px] flex-none bg-white border-r border-slate-200 overflow-y-auto flex flex-col">
+        <aside className={`bg-white border-slate-200 overflow-y-auto flex-col w-full lg:w-[380px] lg:flex-none lg:border-r ${activeTab === "controls" ? "flex" : "hidden lg:flex"}`}>
 
           {/* Template */}
           <Sect title="Certificate Template" icon={<ImageIcon className="w-3.5 h-3.5" />}>
@@ -991,9 +994,9 @@ export default function App() {
                   <button
                     key={fmt}
                     onClick={() => setExportFormat(fmt)}
-                    className={`flex-1 py-1.5 text-xs font-semibold rounded border transition-colors ${exportFormat === fmt
-                      ? "bg-blue-600 text-white border-blue-600"
-                      : "bg-white text-slate-600 border-slate-200 hover:border-blue-300"
+                    className={`flex-1 py-2 text-xs font-semibold rounded border transition-colors ${exportFormat === fmt
+                        ? "bg-blue-600 text-white border-blue-600"
+                        : "bg-white text-slate-600 border-slate-200 hover:border-blue-300"
                       }`}
                   >
                     {fmt === "png" ? "PNG + ZIP" : "Combined PDF"}
@@ -1058,34 +1061,34 @@ export default function App() {
         </aside>
 
         {/* ── Preview ── */}
-        <main className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex-none flex items-center justify-between px-5 py-2.5 bg-white border-b border-slate-200">
-            <div className="flex items-center gap-2">
-              <Eye className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-xs font-semibold text-slate-600">Live Preview</span>
+        <main className={`flex-1 flex-col overflow-hidden ${activeTab === "preview" ? "flex" : "hidden lg:flex"}`}>
+          <div className="flex-none flex items-center justify-between px-4 sm:px-5 py-2 sm:py-2.5 bg-white border-b border-slate-200 gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Eye className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+              <span className="text-xs font-semibold text-slate-600 flex-shrink-0">Preview</span>
               {names.length > 0 && (
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[10px] text-slate-400 truncate hidden sm:block">
                   — {names[previewIdx]?.name || "Sample"}
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 flex-shrink-0">
               {names.length > 0 && (
                 <>
                   <button
                     onClick={() => setPreviewIdx(i => Math.max(0, i - 1))}
                     disabled={previewIdx === 0}
-                    className="p-1 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30 transition-colors"
+                    className="p-1.5 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30 transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="text-xs text-slate-500 tabular-nums w-16 text-center">
-                    {previewIdx + 1} / {names.length}
+                  <span className="text-xs text-slate-500 tabular-nums w-12 text-center">
+                    {previewIdx + 1}/{names.length}
                   </span>
                   <button
                     onClick={() => setPreviewIdx(i => Math.min(names.length - 1, i + 1))}
                     disabled={previewIdx >= names.length - 1}
-                    className="p-1 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30 transition-colors"
+                    className="p-1.5 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30 transition-colors"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -1099,8 +1102,8 @@ export default function App() {
                 <RefreshCw className="w-3.5 h-3.5" />
               </button>
               {template && (
-                <span className="text-[10px] text-slate-400 pl-2 border-l border-slate-200">
-                  {template.naturalWidth} × {template.naturalHeight}px
+                <span className="hidden sm:block text-[10px] text-slate-400 pl-2 border-l border-slate-200">
+                  {template.naturalWidth}×{template.naturalHeight}
                 </span>
               )}
             </div>
@@ -1108,7 +1111,7 @@ export default function App() {
 
           <div
             ref={previewContainerRef}
-            className="flex-1 flex items-center justify-center p-4 bg-slate-100 overflow-hidden"
+            className="flex-1 flex items-center justify-center p-2 sm:p-4 bg-slate-100 overflow-hidden"
             style={{ backgroundImage: "radial-gradient(circle, #cbd5e1 1px, transparent 1px)", backgroundSize: "24px 24px" }}
           >
             {template ? (
@@ -1127,18 +1130,44 @@ export default function App() {
           </div>
 
           {/* Info bar */}
-          <div className="flex-none flex items-center gap-4 px-5 py-2 bg-white border-t border-slate-100 text-[10px] text-slate-400">
-            <span className="flex items-center gap-1">
-              <Settings2 className="w-3 h-3" />
-              X: {cfg.x}% &nbsp;Y: {cfg.y}% &nbsp;Font: {cfg.fontFamily} {cfg.fontSize}px
+          <div className="flex-none flex items-center gap-2 px-4 sm:px-5 py-2 bg-white border-t border-slate-100 text-[10px] text-slate-400">
+            <span className="flex items-center gap-1 truncate">
+              <Settings2 className="w-3 h-3 flex-shrink-0" />
+              <span className="truncate">X: {cfg.x}% · Y: {cfg.y}% · {cfg.fontFamily} {cfg.fontSize}px</span>
             </span>
-            <span className="flex-1" />
-            <span>
-              Auto font-sizing active — long names shrink to fit within {cfg.maxW}% width
+            <span className="hidden sm:flex flex-1 justify-end">
+              Auto font-sizing active — fits within {cfg.maxW}% width
             </span>
           </div>
         </main>
       </div>
+
+      {/* Mobile Bottom Tab Bar */}
+      <nav className="lg:hidden flex-none flex bg-white border-t border-slate-200 z-10">
+        <button
+          onClick={() => setActiveTab("controls")}
+          className={`relative flex-1 flex flex-col items-center justify-center py-2.5 gap-1 text-[11px] font-semibold transition-colors ${activeTab === "controls" ? "text-blue-600" : "text-slate-400"
+            }`}
+        >
+          <Settings2 className="w-5 h-5" />
+          Controls
+          {activeTab === "controls" && <span className="absolute bottom-0 left-[10%] right-[60%] h-0.5 bg-blue-600 rounded-full" />}
+        </button>
+        <button
+          onClick={() => { setActiveTab("preview"); setTimeout(drawPreview, 50); }}
+          className={`flex-1 flex flex-col items-center justify-center py-2.5 gap-1 text-[11px] font-semibold transition-colors relative ${activeTab === "preview" ? "text-blue-600" : "text-slate-400"
+            }`}
+        >
+          <Eye className="w-5 h-5" />
+          Preview
+          {names.length > 0 && (
+            <span className="absolute top-1.5 right-[calc(50%-18px)] w-4 h-4 bg-blue-600 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+              {Math.min(names.length, 99)}
+            </span>
+          )}
+          {activeTab === "preview" && <span className="absolute bottom-0 left-[60%] right-[10%] h-0.5 bg-blue-600 rounded-full" />}
+        </button>
+      </nav>
     </div>
   );
 }
